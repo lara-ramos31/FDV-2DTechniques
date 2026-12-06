@@ -109,6 +109,45 @@ public class FixedBackgroundScrolling : MonoBehaviour
 
 > Apply a scrolling background to your scene using the texture displacement technique.
 
+For this final scrolling method, I mixed the other two approaches: the background auto-scrolls to the right, and it also follows the camera. This is done in [`TextureDisplacementScrolling`](Assets/Resources/Scripts/Camera/TextureDisplacementScrolling.cs):
+
+```c#
+using UnityEngine;
+
+[RequireComponent (typeof (Camera))]
+public class TextureDisplacementScrolling : MonoBehaviour
+{
+    public GameObject mainBackground;
+    public float scrollSpeed = 0.1f;
+    private Vector3 position;
+    private Vector2 textureOffset;
+    private Renderer backgroundRenderer;
+    private Material backgroundMaterial;
+    private float oldX;
+
+    void Start() {
+        backgroundRenderer = mainBackground.GetComponent<Renderer>();
+        backgroundMaterial = backgroundRenderer.material;
+        textureOffset = new(0, 0);
+        oldX = transform.position.x;
+    }
+
+    void Update() {
+        (position.x, position.y) = (transform.position.x, transform.position.y);
+        position.z = mainBackground.transform.position.z;
+        mainBackground.transform.position = position;
+        textureOffset.x += (scrollSpeed + (position.x - oldX)) * Time.deltaTime;
+        textureOffset.x %= 1f; // remove integer part
+        backgroundMaterial.mainTextureOffset = textureOffset;
+        oldX = transform.position.x;
+    }
+}
+```
+
+The final effect is quite convincing:
+
+![The scene with the texture displacement approach](Media/task3.gif)
+
 ## Task 4
 
 > Apply the parallax effect using the scrolling technique in which you move continuously the background position.
