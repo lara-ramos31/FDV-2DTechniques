@@ -19,6 +19,44 @@
 
 > Apply a scrolling background to your scene using the fixed camera technique.
 
+For this assignment, I'll be using independent test scenes for the different techniques. I used Kenney's [Background Elements Remastered pack](https://kenney.nl/assets/background-elements-remastered) for this scrolling background. This first method assumes that a single background is big enough to cover the screen on its own, **otherwise the proposed swap condition will not work seamlessly**. I implemented the swapping logic in a new [FixedCamScrolling](Assets/Resources/Scripts/Camera/FixedCamScrolling.cs) script:
+
+```c#
+using UnityEngine;
+
+public class FixedCamScrolling : MonoBehaviour
+{
+    public GameObject mainBackground;
+    public GameObject auxBackground;
+    public float scrollSpeed = 0.1f;
+    public Vector3 widthVector;
+    private Vector3 initialPos;
+    private float spriteWidth;
+
+    void Start() {
+        spriteWidth = mainBackground.GetComponent<SpriteRenderer>().bounds.size.x;
+        widthVector = new(spriteWidth, 0, 0);
+        initialPos = mainBackground.transform.position;
+        auxBackground.transform.position = initialPos + widthVector;
+    }
+
+    void Update() {
+        mainBackground.transform.position -= Time.deltaTime * scrollSpeed * widthVector;
+        auxBackground.transform.position -= Time.deltaTime * scrollSpeed * widthVector;
+        if (mainBackground.transform.position.x < (initialPos - widthVector).x) {
+            // swap
+            (mainBackground, auxBackground) = (auxBackground, mainBackground);
+            // auxBackground is outside, let's place it where it should be
+            auxBackground.transform.position = mainBackground.transform.position + widthVector;
+        }
+    }
+}
+```
+
+As you can see, only the `mainBackground` needs to be properly placed in the scene. The auxiliary background's position is corrected upon starting the game.
+
+![The scene with the fixed-camera background scrolling](Media/task1.gif)
+
 ## Task 2
 
 > Apply a scrolling background to your scene using the static background technique.
