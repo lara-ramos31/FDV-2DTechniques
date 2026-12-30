@@ -119,6 +119,7 @@ public class TextureDisplacementScrolling : MonoBehaviour
 {
     public GameObject mainBackground;
     public float scrollSpeed = 0.1f;
+    public float deltaScale = 0.02f;
     private Vector3 position;
     private Vector2 textureOffset;
     private Renderer backgroundRenderer;
@@ -136,7 +137,7 @@ public class TextureDisplacementScrolling : MonoBehaviour
         (position.x, position.y) = (transform.position.x, transform.position.y);
         position.z = mainBackground.transform.position.z;
         mainBackground.transform.position = position;
-        textureOffset.x += (scrollSpeed + (position.x - oldX)) * Time.deltaTime;
+        textureOffset.x += scrollSpeed * Time.deltaTime + (position.x - oldX) * deltaScale;
         textureOffset.x %= 1f; // remove integer part
         backgroundMaterial.mainTextureOffset = textureOffset;
         oldX = transform.position.x;
@@ -224,6 +225,55 @@ Note: the parallax layers were obtained from the ["Cartoon Parallax 2D Backgroun
 ## Task 5
 
 > Apply the parallax effect using texture offsets.
+
+Like for the previous task, this next one simply extends task 3's `TextureDisplacementScrolling` to use multiple layers:
+
+```c#
+using UnityEngine;
+
+[RequireComponent (typeof (Camera))]
+public class ParallaxOffset : MonoBehaviour
+{
+    public GameObject[] mainBackground;
+    public float scrollSpeed = 0.1f;
+    public float deltaScale = 0.02f;
+
+    private Vector3 pos;
+    private Vector3 oldPos;
+    private Vector2[] textureOffset;
+    private Renderer[] backgroundRenderer;
+    private Material[] backgroundMaterial;
+
+    void Start() {
+        int len = mainBackground.Length;
+        backgroundRenderer = new Renderer[len];
+        backgroundMaterial = new Material[len];
+        oldPos = transform.position;
+        textureOffset = new Vector2[len];
+        for (int i = 0; i < mainBackground.Length; i++) {
+            backgroundRenderer[i] = mainBackground[i].GetComponent<Renderer>();
+            backgroundMaterial[i] = backgroundRenderer[i].material;
+            textureOffset[i].Set(0, 0);
+        }
+    }
+
+    void Update() {
+        pos = transform.position;
+        Vector3 delta = pos - oldPos;
+        for (int i = 0; i < mainBackground.Length; i++) {
+            mainBackground[i].transform.position += delta;
+            textureOffset[i].x += scrollSpeed * i * Time.deltaTime + delta.x * deltaScale;
+            textureOffset[i].x %= 1f; // remove integer part
+            backgroundMaterial[i].mainTextureOffset = textureOffset[i];
+        }
+        oldPos = pos;
+    }
+}
+```
+
+The result works as expected:
+
+![The scene with the scrolling parallax effect by using texture offsets](Media/task5.gif)
 
 ## Task 6
 
