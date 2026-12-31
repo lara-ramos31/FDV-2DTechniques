@@ -2,7 +2,7 @@
 
 *Fundamentos del Desarrollo de Videojuegos*' assignment: Backgrounds, Pooling, Optimization.
 
-![The assignment's demo scene](Media/demo.gif)
+![The assignment's demo scene](Media/task6.gif)
 
 > Reuse the Unity 2D project you've been working on. This session's objective is to familiarize yourself with the techniques used for background scrolling, object pooling and general optimization.
 
