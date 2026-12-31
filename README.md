@@ -277,7 +277,177 @@ The result works as expected:
 
 ## Task 6
 
-> In your 2D scene create a prefab that serves as a base to generate a certain object type that you'll use to do **object pooling** that you'll collect automatically in your scene. When an object is collected it must be placed in the pool and stop being shown. This object will be available in the pool. In the scene, whenever possible, you must set a fixed amount of objects until the amount of not deleted objects is lower than that quantity. Recall that to generate objects you can use the `Instantiate` method. Already-created objects can be active or not (use `SetActive`). 
+> In your 2D scene create a prefab that serves as a base to generate a certain object type that you'll use to do **object pooling** that you'll collect automatically in your scene. When an object is collected it must be placed in the pool and stop being shown. This object will be available in the pool. In the scene, whenever possible, you must set a fixed amount of objects until the amount of not deleted objects is lower than that quantity. Recall that to generate objects you can use the `Instantiate` method. Already-created objects can be active or not (use `SetActive`).
+
+For this task I opted to use Unity's built-in [`ObjectPool` class](https://docs.unity.com/en-us/engine/6000.5/script-reference/unityengine/pool/objectpool1). I duplicated my `Coin` prefab to add a new `BouncyCoin` prefab, which includes a new `PhysicsMaterial2D`. Since I now have 3 different types of collectables, I decided to move their logic out of `PlayerGameplay` and into a new [`Collectable` class](Assets/Resources/Scripts/Interactable/Collectable.cs):
+
+```c#
+using UnityEngine;
+
+using ObjectPool;
+
+[RequireComponent (typeof(Collider2D))]
+public class Collectable : MonoBehaviour, IPoolInitializable
+{
+    public float scoreReward = 50;
+    private IPool pool_;
+    int playerLayer; 
+
+    void Awake() {
+        playerLayer = LayerMask.NameToLayer("Default");
+    }
+
+    public void Init(IPool pool) {
+        pool_ = pool;
+    }
+
+    void OnTriggerEnter2D(Collider2D other) {
+        GameObject otherObj = other.gameObject;
+        if (otherObj.layer != playerLayer) { return; }
+
+        PlayerGameplay gameplay = otherObj.GetComponent<PlayerGameplay>();
+        if (gameObject.CompareTag("Collectable.Key")) {
+            gameplay.onKeyCollected?.Invoke();
+        } else { // coin type
+            gameplay.AddScore(scoreReward);
+        }
+
+        if (pool_ != null) {
+            Debug.Log("Releasing");
+            pool_.Release(gameObject);
+        } else {
+            Destroy(gameObject);
+        }
+    }
+}
+```
+
+The `Collectable` class serves for both types of coins (static and bouncy), and keys. It makes use of two new interfaces: `IPool` and `IPoolInitializable`, which reside in [`Pool.cs`](Assets/Resources/Scripts/Pool.cs):
+
+```c#
+using UnityEngine;
+
+public delegate GameObject CreateFunc();
+public delegate void ObjFunc(GameObject obj);
+
+// This is for objects that internally use a pool
+// It is also used by pooled objects to release themselves
+public interface IPool
+{
+    int CountActive { get; }
+    GameObject Get();
+    void Release(GameObject obj);
+}
+
+// This is for objects that may belong to a pool
+public interface IPoolInitializable
+{
+    void Init(IPool pool);
+}
+```
+
+The `IPool` interface describes a Pool from the point of view of objects that interact with it. This includes spawners, and the objects inside the pool themselves. The `IPoolInitializable` interface is meant to be used by the objects that belong to a pool, so that they may interact with it for the purposes of indicating when they can be released. For this task's purposes, I implemented a [`BasicPrefabPool`](Assets/Resources/Scripts/BasicPrefabPool.cs) to pool a certain amount of prefabs using Unity's `ObjectPool`:
+
+```c#
+using System;
+using UnityEngine;
+using UnityEngine.Pool;
+
+[RequireComponent(typeof(IPool))]
+public class BasicPrefabPool : MonoBehaviour, IPool
+{
+    public GameObject prefab;
+    public int maxObjects = 30;
+    [SerializeField] int size = 0;
+    private ObjectPool<GameObject> pool;
+    public int CountActive => size;
+
+    void Start() {
+        size = 0;
+        pool = new ObjectPool<GameObject>(
+            createFunc: Create,
+            actionOnGet: OnGet,
+            actionOnRelease: OnRelease,
+            actionOnDestroy: OnDestroyObj,
+            collectionCheck: true,
+            defaultCapacity: 0,
+            maxSize: maxObjects
+        );
+    }
+
+    public GameObject Get() {
+        if (pool.CountActive >= maxObjects) { return null; }
+        size = Math.Clamp(size + 1, 0, maxObjects);
+        return pool.Get();
+    }
+
+    public void Release(GameObject obj) {
+        if (obj == null) return;
+        size = Math.Clamp(size - 1, 0, maxObjects);
+        pool.Release(obj);
+    }
+
+    private GameObject Create() {
+        GameObject obj = Instantiate(prefab, transform);
+        if (obj.TryGetComponent(out IPoolInitializable component)) {
+            component.Init(this);
+        }
+        obj.SetActive(false);
+        return obj;
+    }
+
+    private void OnGet(GameObject obj) {
+        obj.SetActive(true);
+    }
+
+    private void OnRelease(GameObject obj) {
+        obj.SetActive(false);
+    }
+
+    private void OnDestroyObj(GameObject obj) {
+        Destroy(obj);
+    }
+}
+
+```
+
+The `BasicPrefabPool` handles up to `maxObjects`. It implements `IPool`'s interface. It is used by the `Collectable` class, as well as the new [`ObjectSpawner`](Assets/Resources/Scripts/ObjectSpawner.cs):
+
+```c#
+using UnityEngine;
+
+[RequireComponent (typeof(IPool))]
+public class ObjectSpawner : MonoBehaviour
+{
+    public bool shouldSpawn = true;
+
+    public Vector2 jitter = Vector2.zero;
+    private Vector3 noise = Vector3.zero;
+    private IPool pool;
+
+    void Awake() {
+        pool = GetComponent<IPool>();
+    }
+
+    void Update() {
+        if (!shouldSpawn) { return; }
+        
+        GameObject obj = pool.Get();
+        if (obj == null) { return; }
+        
+        noise.Set(
+            Random.Range(-jitter.x, jitter.x),
+            Random.Range(-jitter.y, jitter.y),
+            0
+        );
+        obj.transform.position = transform.position + noise;
+    }
+}
+```
+
+This final class simply spawns objects from an `IPool` randomly around its base position. The end result of this task is the following:
+
+![The scene with the poolled bouncing coins](Media/task6.gif)
 
 ## Task 7
 

@@ -38,7 +38,7 @@ TagManager:
   - 
   - 
   - 
-  - 
+  - GameplayLogic
   m_SortingLayers:
   - name: Background
     uniqueID: 3531853163

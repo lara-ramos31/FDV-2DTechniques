@@ -2,10 +2,8 @@ using UnityEngine;
 
 public class PlayerGameplay : MonoBehaviour
 {
-
     // Variables
     public const float maxHealth = 100;
-    [SerializeField] LayerMask collectableLayerMask;
     [SerializeField] LayerMask harmfulLayerMask;
     LayerMask triggerLayerMask;
     private float health = maxHealth;
@@ -59,14 +57,6 @@ public class PlayerGameplay : MonoBehaviour
     void OnTriggerEnter2D(Collider2D other)
     {
         int bitmask_layer = 1 << other.gameObject.layer;
-        if ((bitmask_layer & collectableLayerMask) > 0) {
-            if (other.gameObject.CompareTag("Collectable.Key")) {
-                onKeyCollected?.Invoke();
-            } else {
-                AddScore(50);
-            }
-            Destroy(other.gameObject);
-        }
         if ((bitmask_layer & triggerLayerMask) != 0) {
             if (other.gameObject.CompareTag("Trigger.Shoot")) {
                 onShoot?.Invoke();

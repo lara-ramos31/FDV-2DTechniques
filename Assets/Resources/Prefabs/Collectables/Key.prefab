@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 134314067730304955}
   - component: {fileID: 6103700281466669002}
   - component: {fileID: 5907856301394231921}
+  - component: {fileID: -783935665795255096}
   m_Layer: 10
   m_Name: Key
   m_TagString: Collectable.Key
@@ -79,7 +80,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -815641173
-  m_SortingLayer: -1
+  m_SortingLayer: -2
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: -4683339530408089196, guid: ac0f3113cf0a8a84bb72a1bef083e312, type: 3}
@@ -139,3 +140,16 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 1, y: 1}
   m_EdgeRadius: 0
+--- !u!114 &-783935665795255096
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 892264890023604018}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40a1190e5861932459dc4d86c892afbe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Collectable
+  scoreReward: 50

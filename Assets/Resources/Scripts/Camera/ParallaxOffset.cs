@@ -29,6 +29,7 @@ public class ParallaxOffset : MonoBehaviour
     void Update() {
         pos = transform.position;
         Vector3 delta = pos - oldPos;
+        delta.z = 0;
         for (int i = 0; i < mainBackground.Length; i++) {
             mainBackground[i].transform.position += delta;
             textureOffset[i].x += scrollSpeed * i * Time.deltaTime + delta.x * deltaScale;
