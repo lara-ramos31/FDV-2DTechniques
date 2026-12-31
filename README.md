@@ -447,8 +447,35 @@ public class ObjectSpawner : MonoBehaviour
 
 This final class simply spawns objects from an `IPool` randomly around its base position. The end result of this task is the following:
 
-![The scene with the poolled bouncing coins](Media/task6.gif)
+![The scene with the pooled bouncing coins](Media/task6.gif)
 
 ## Task 7
 
 > Review the code from your previous assignment and point out possible performance-related improvements. 
+
+The snippets described below refer to [FDV-2DMechanics](https://github.com/lara-ramos31/FDV-2DMechanics).
+
+First, inside `PhysicsMovement`, when performing the `BoxCast` inside `FixedUpdate` I called `new` instead of caching the Vector and reusing it on each call:
+
+```c#
+var hit = Physics2D.BoxCast(
+    transform.position, 
+    new Vector2(groundBoxcastWidth, 0.1f),
+    0, -transform.up, 
+    groundRaycastOffset, jumpableMask);
+```
+
+Next, for the shooting mechanic inside `Launcher` I repeatedly called `Instantiate`, and I didn't set a maximum limit of bullets. This may now be fixed by using my `BasicPrefabPool`, which would avoid allocating and deallocating memory for the bullets repeatedly.
+
+```c#
+void Shoot() {
+    animator.ResetTrigger("ShootTrigger");
+    animator.SetTrigger("ShootTrigger");
+    Instantiate(
+        bulletPrefab, 
+        transform.position + shootOffset,
+        bulletPrefab.transform.rotation);
+}
+```
+
+For the rest of optimization techniques we discussed in class, I seem to have already been performing them constantly. I barely use the `Find` methods, I cache references whenever feasible, I haven't used lists, and in the few cases where I use tags I always compare them using `CompareTag`. 
